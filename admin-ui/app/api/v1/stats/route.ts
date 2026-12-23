@@ -42,7 +42,7 @@ export async function GET() {
       attendance: extract(attendanceRes),
     };
 
-    console.log(`[API/v1/stats/GET] ✓ OK`, data);
+    console.log(`[API/v1/stats/GET] ✓ OK`);
     return NextResponse.json(data);
   } catch (err) {
     console.error("[API/v1/stats/GET] Network error:", err);

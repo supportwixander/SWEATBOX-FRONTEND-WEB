@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => []);
-    console.log(`[API/v1/coaches/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/coaches/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: "Failed to fetch coaches" }, { status: res.status });
@@ -56,7 +56,6 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
-  console.log("[API/v1/coaches/POST] Payload:", body);
 
   const url = `${API_BASE_URL}/api/v1/coaches`;
   console.log(`[API/v1/coaches/POST] Sending to: ${url}`);
@@ -69,7 +68,7 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/coaches/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/coaches/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to create coach" }, { status: res.status });

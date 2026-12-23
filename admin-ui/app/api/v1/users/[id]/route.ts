@@ -24,7 +24,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     const data = await res.json().catch(() => null);
-    console.log(`[API/v1/users/[id]/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/users/[id]/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json(
@@ -51,7 +51,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   let body: Record<string, unknown> = {};
   try {
     body = await request.json();
-    console.log(`[API/v1/users/[id]/PUT] Payload for ${id}:`, body);
   } catch {
     console.error("[API/v1/users/[id]/PUT] Failed to parse body");
     return NextResponse.json({ message: "Invalid request body" }, { status: 400 });
@@ -71,7 +70,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/users/[id]/PUT] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/users/[id]/PUT] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json(
@@ -105,7 +104,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/users/[id]/DELETE] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/users/[id]/DELETE] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json(

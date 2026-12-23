@@ -23,7 +23,7 @@ export async function GET() {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/payments/summary/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/payments/summary/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: "Failed to fetch payment summary" }, { status: res.status });

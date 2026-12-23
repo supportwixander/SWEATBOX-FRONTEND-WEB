@@ -24,7 +24,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     const data = await res.json().catch(() => []);
-    console.log(`[API/v1/payments/member/[memberId]/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/payments/member/[memberId]/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: "Failed to fetch member payments" }, { status: res.status });

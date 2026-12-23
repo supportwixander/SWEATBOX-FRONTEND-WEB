@@ -120,6 +120,7 @@ export function EditMemberModal({
       membershipPlans={membershipPlans}
       membershipPlansLoading={membershipPlansLoading}
       displayEmail={email}
+      branchMemberships={member.branchMemberships}
       onClose={onClose}
       onSubmit={handleSubmit}
     />

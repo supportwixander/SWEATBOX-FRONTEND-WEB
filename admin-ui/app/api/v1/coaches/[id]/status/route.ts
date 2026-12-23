@@ -15,7 +15,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
   const body = await request.json().catch(() => ({}));
-  console.log(`[API/v1/coaches/[id]/status/PATCH] Payload for ${id}:`, body);
 
   const url = `${API_BASE_URL}/api/v1/coaches/${id}/status`;
   console.log(`[API/v1/coaches/[id]/status/PATCH] Sending to: ${url}`);
@@ -31,7 +30,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/coaches/[id]/status/PATCH] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/coaches/[id]/status/PATCH] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to update coach status" }, { status: res.status });

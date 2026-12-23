@@ -73,6 +73,10 @@ export type Permission =
   | "loyalty.read"
   /** LoyaltyController: settings/rewards writes and point adjustments (Management). */
   | "loyalty.write"
+  /** StaffLeavesController: own balance, requests and history (FrontDesk). */
+  | "leave.apply"
+  /** StaffLeavesController: decisions, calendar, balances, reports, rules (Management). */
+  | "leave.manage"
   /**
    * PaymentsController: GET /payments/summary, payment method admin;
    * CoachesController: GET /coaches/{id}/payroll-summary.
@@ -112,6 +116,8 @@ const ALLOWED: Record<Permission, Role[]> = {
   "dropIn.write": ["SuperAdmin", "Admin"],
   "loyalty.read": ["SuperAdmin", "Admin", "Staff"],
   "loyalty.write": ["SuperAdmin", "Admin"],
+  "leave.apply": ["SuperAdmin", "Admin", "Staff"],
+  "leave.manage": ["SuperAdmin", "Admin"],
   "finance.read": ["SuperAdmin"],
   // Every role that could open the section before, minus Admin. Pages inside
   // still apply their own narrower permission on top of this.

@@ -27,6 +27,7 @@ const mainNav: NavItem[] = [
   { href: adminPaths.members, label: "Memberships", icon: "fa-users", id: "members" },
   { href: adminPaths.reports, label: "Attendance Reports", icon: "fa-clipboard-check", id: "reports" },
   { href: adminPaths.users, label: "User Management", icon: "fa-user-shield", id: "users" },
+  { href: adminPaths.staffLeaves, label: "Staff Leave", icon: "fa-plane-departure", id: "staff-leaves" },
   { href: adminPaths.pt, label: "Personal Training", icon: "fa-id-badge", id: "pt" },
   { href: adminPaths.scan, label: "Barcode Scanner", icon: "fa-qrcode", id: "scan" },
   { href: adminPaths.scanCamera, label: "Webcam Scanner", icon: "fa-camera", id: "scan-camera" },
@@ -100,6 +101,7 @@ export function AdminSidebar({
   const filteredMainNav = mainNav.filter((item) => {
     if (item.id === "pos") return currentRole !== "member";
     if (item.id === "loyalty") return can("loyalty.read");
+    if (item.id === "staff-leaves") return can("leave.apply");
     return true;
   });
 

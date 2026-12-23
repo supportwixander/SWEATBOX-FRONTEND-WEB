@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => []);
-    console.log(`[API/v1/classes/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/classes/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: "Failed to fetch class schedules" }, { status: res.status });
@@ -54,7 +54,6 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
-  console.log("[API/v1/classes/POST] Payload:", body);
 
   const url = `${API_BASE_URL}/api/v1/class-schedules`;
   console.log(`[API/v1/classes/POST] Sending to: ${url}`);
@@ -70,7 +69,7 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/classes/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/classes/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to create class schedule" }, { status: res.status });

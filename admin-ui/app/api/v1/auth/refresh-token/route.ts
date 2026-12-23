@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/auth/refresh-token/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/auth/refresh-token/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to refresh token" }, { status: res.status });

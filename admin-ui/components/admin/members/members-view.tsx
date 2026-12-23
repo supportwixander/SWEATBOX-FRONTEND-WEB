@@ -11,6 +11,7 @@ import { QuickRegisterModal } from "@/components/admin/quick-register-modal";
 import { MemberPointsModal } from "@/components/admin/loyalty/member-points-modal";
 import { useRole } from "@/contexts/role-context";
 import {
+  branchMembershipLabel,
   formatClassCredits,
   type ApiMember,
   type Branch,
@@ -275,6 +276,7 @@ export function MembersView() {
       "PT Member",
       "Expired",
       "Active",
+      "Other Club Memberships",
     ];
     const rows = displayMembers.map((m) => [
       val(m.memberCode),
@@ -309,6 +311,7 @@ export function MembersView() {
       yesNo(m.isPtMember),
       yesNo(m.isExpired),
       yesNo(m.isActive),
+      (m.branchMemberships ?? []).map(branchMembershipLabel).join("; "),
     ]);
     await downloadXlsx([header, ...rows], "members.xlsx");
   }
@@ -518,7 +521,14 @@ export function MembersView() {
                   </td>
                   <td className="px-6 py-4">{m.email || "—"}</td>
                   <td className="px-6 py-4">{m.homeClubBranchName || "—"}</td>
-                  <td className="px-6 py-4">{m.membershipPlanName || "—"}</td>
+                  <td className="px-6 py-4">
+                    {m.membershipPlanName || "—"}
+                    {(m.branchMemberships ?? []).map((b) => (
+                      <p key={b.id} className="text-xs text-accent-ink whitespace-nowrap mt-1">
+                        + {branchMembershipLabel(b)}
+                      </p>
+                    ))}
+                  </td>
                   <td className="px-6 py-4">{formatClassCredits(m)}</td>
                   <td className="px-6 py-4">{m.remainingDropInVisits ?? "-"}</td>
                   <td className="px-6 py-4 font-bold text-accent-ink">

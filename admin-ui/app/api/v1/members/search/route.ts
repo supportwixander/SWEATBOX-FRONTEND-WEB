@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => []);
-    console.log(`[API/v1/members/search/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/members/search/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: "Failed to search members" }, { status: res.status });

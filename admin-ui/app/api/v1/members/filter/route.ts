@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => []);
-    console.log(`[API/v1/members/filter/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/members/filter/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: "Failed to filter members" }, { status: res.status });

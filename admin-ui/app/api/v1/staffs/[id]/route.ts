@@ -24,7 +24,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/staffs/[id]/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/staffs/[id]/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to fetch staff" }, { status: res.status });
@@ -45,7 +45,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
   const body = await request.json().catch(() => ({}));
-  console.log(`[API/v1/staffs/[id]/PUT] Payload for ${id}:`, body);
 
   const url = `${API_BASE_URL}/api/v1/staffs/${id}`;
   console.log(`[API/v1/staffs/[id]/PUT] Sending to: ${url}`);
@@ -58,7 +57,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/staffs/[id]/PUT] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/staffs/[id]/PUT] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to update staff" }, { status: res.status });
@@ -88,7 +87,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/staffs/[id]/DELETE] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/staffs/[id]/DELETE] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to delete staff" }, { status: res.status });

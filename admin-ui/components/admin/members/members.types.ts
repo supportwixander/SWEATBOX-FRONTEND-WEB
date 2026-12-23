@@ -1,3 +1,24 @@
+/** A membership held at another club, alongside the Home Club one. */
+export type BranchMembership = {
+  id: string;
+  branchId: string;
+  branchName?: string | null;
+  membershipPlanName?: string | null;
+  membershipStatus?: string | null;
+  isActive?: boolean;
+  isUnlimitedClasses?: boolean;
+  remainingCredits?: number;
+  startDate?: string | null;
+  expiryDate?: string | null;
+};
+
+/** "PIK2: 10 Class (5 credits)" — one line per membership at another club. */
+export function branchMembershipLabel(m: BranchMembership): string {
+  return `${m.branchName || "Other club"}: ${m.membershipPlanName || "Membership"} (${
+    m.isUnlimitedClasses ? "Unlimited" : `${m.remainingCredits ?? 0} credits`
+  })`;
+}
+
 export type ApiMember = {
   id: string;
   /** Login account this member belongs to. Null for unlinked legacy records. */
@@ -31,6 +52,8 @@ export type ApiMember = {
   freezeEndDate?: string | null;
   homeClubBranchId?: string | null;
   homeClubBranchName?: string | null;
+  /** Running memberships at other clubs. Absent on an older API. */
+  branchMemberships?: BranchMembership[] | null;
   membershipSource?: string | null;
   address?: string | null;
   city?: string | null;

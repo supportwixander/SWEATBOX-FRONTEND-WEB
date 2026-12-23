@@ -15,7 +15,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
   const body = await request.json().catch(() => ({}));
-  console.log(`[API/v1/classes/[id]/PUT] Payload for ${id}:`, body);
 
   const url = `${API_BASE_URL}/api/v1/class-schedules/${id}`;
   console.log(`[API/v1/classes/[id]/PUT] Sending to: ${url}`);
@@ -31,7 +30,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/classes/[id]/PUT] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/classes/[id]/PUT] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to update class schedule" }, { status: res.status });
@@ -61,7 +60,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/classes/[id]/DELETE] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/classes/[id]/DELETE] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to delete class schedule" }, { status: res.status });

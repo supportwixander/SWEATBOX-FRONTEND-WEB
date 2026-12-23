@@ -4,7 +4,6 @@ import { setAuthTokenCookie, setRefreshTokenCookie } from "@/lib/auth/token";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  console.log("[API/v1/auth/login/POST] Payload:", { email: body.email, password: "***" });
 
   if (!body.email || !body.password) {
     return NextResponse.json({ message: "Email and password are required" }, { status: 400 });
@@ -24,7 +23,7 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/auth/login/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/auth/login/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Login failed" }, { status: res.status });

@@ -44,14 +44,14 @@ function formatTime(val?: string | null) {
   if (!val) return "-";
   const d = new Date(val);
   if (isNaN(d.getTime())) return val;
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 }
 
 function formatDate(val?: string | null) {
   if (!val) return "-";
   const d = new Date(val);
   if (isNaN(d.getTime())) return val;
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
 
 export default function ReportsPage() {
@@ -372,6 +372,8 @@ export default function ReportsPage() {
                         <span
                           className={`px-2 py-1 rounded text-xs font-bold ${s.status.toLowerCase().includes("late")
                             ? "bg-red-500/10 text-danger"
+                            : s.status === "On Leave"
+                            ? "bg-blue-500/10 text-info border border-blue-500/20"
                             : "bg-green-500/10 text-success border border-green-500/20"
                             }`}
                         >

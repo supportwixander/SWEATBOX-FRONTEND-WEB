@@ -14,7 +14,6 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
-  console.log("[API/v1/staff-attendances/clock-in/POST] Payload:", body);
 
   const url = `${API_BASE_URL}/api/v1/staff-attendances/clock-in`;
   console.log(`[API/v1/staff-attendances/clock-in/POST] Sending to: ${url}`);
@@ -27,7 +26,7 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/staff-attendances/clock-in/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/staff-attendances/clock-in/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to clock in" }, { status: res.status });

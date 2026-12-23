@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       });
 
       const data = await res.json().catch(() => []);
-      console.log(`[API/v1/staff-attendances/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+      console.log(`[API/v1/staff-attendances/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
       if (!res.ok) {
         return NextResponse.json({ message: "Failed to fetch attendances" }, { status: res.status });
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => []);
-    console.log(`[API/v1/staff-attendances/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/staff-attendances/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: "Failed to fetch staff attendances" }, { status: res.status });

@@ -9,8 +9,11 @@ import {
   type MemberFormState,
   type MembershipPlan,
   calculateExpiryDate,
+  type BranchMembership,
+  branchMembershipLabel,
   emptyMemberForm,
 } from "@/components/admin/members/members.types";
+import { InfoNote } from "@/components/ui/field";
 
 type Props = {
   title?: string;
@@ -21,6 +24,8 @@ type Props = {
   membershipPlans: MembershipPlan[];
   membershipPlansLoading: boolean;
   displayEmail?: string | null;
+  /** Memberships at other clubs, shown read-only: this form edits the Home Club one. */
+  branchMemberships?: BranchMembership[] | null;
   onClose: () => void;
   onSubmit: (values: MemberFormState) => Promise<void>;
 };
@@ -34,6 +39,7 @@ export function CreateMemberModal({
   membershipPlans,
   membershipPlansLoading,
   displayEmail,
+  branchMemberships,
   onClose,
   onSubmit,
 }: Props) {
@@ -101,6 +107,18 @@ export function CreateMemberModal({
             ×
           </button>
         </div>
+        {branchMemberships?.length ? (
+          <div className="mb-4">
+            <InfoNote>
+              Also a member at another club. This form changes the Home Club membership only.
+              {branchMemberships.map((b) => (
+                <span key={b.id} className="block text-fg mt-1">
+                  {branchMembershipLabel(b)}
+                </span>
+              ))}
+            </InfoNote>
+          </div>
+        ) : null}
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 text-sm">
             {/* Section 2: Basic Information */}

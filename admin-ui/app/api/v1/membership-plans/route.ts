@@ -23,7 +23,7 @@ export async function GET() {
     });
 
     const data = await res.json().catch(() => []);
-    console.log(`[API/v1/membership-plans/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/membership-plans/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to fetch membership plans" }, { status: res.status });
@@ -43,7 +43,6 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
-  console.log("[API/v1/membership-plans/POST] Payload:", body);
 
   const url = `${API_BASE_URL}/api/v1/membership-plans`;
   console.log(`[API/v1/membership-plans/POST] Sending to: ${url}`);
@@ -59,7 +58,7 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/membership-plans/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/membership-plans/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json({ message: data?.message ?? "Failed to create membership plan" }, { status: res.status });

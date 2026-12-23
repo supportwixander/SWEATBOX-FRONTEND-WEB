@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/membership-plans";
 import {
   UNLIMITED_CLASSES_LABEL,
+  branchMembershipLabel,
   hasUnlimitedClasses,
 } from "@/components/admin/members/members.types";
 import { PosQuickRegisterModal } from "./pos-quick-register-modal";
@@ -362,6 +363,13 @@ export function PosCustomerPanel({
                   />
                 )}
                 <ContextRow label="Credits" value={credits.value} tone={credits.tone} />
+                {(m?.branchMemberships ?? []).map((b) => (
+                  <ContextRow
+                    key={b.id}
+                    label="Also member at"
+                    value={`${branchMembershipLabel(b)} · until ${formatDate(b.expiryDate)}`}
+                  />
+                ))}
                 <ContextRow
                   label="PT sessions"
                   value={`${m?.remainingPtSessions ?? 0} sessions remaining`}

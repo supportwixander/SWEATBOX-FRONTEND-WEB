@@ -41,6 +41,8 @@ type StaffAttendanceStatsPayload = {
   totalPresent: number;
   totalAbsent: number;
   totalLate: number;
+  /** Staff on approved leave today; absent on an API without staff leave. */
+  totalOnLeave?: number;
 };
 
 type CoachesStatsPayload = {
@@ -579,6 +581,9 @@ export function DashboardView() {
                     <AttendanceRow label="On Time" value={onTimeCount} color="text-success" icon="fa-check-circle" />
                     <AttendanceRow label="Late" value={lateCount} color="text-warning" icon="fa-exclamation-circle" />
                     <AttendanceRow label="Absent" value={absentCount} color="text-danger" icon="fa-times-circle" />
+                    {staffAttendanceStats?.totalOnLeave != null && (
+                      <AttendanceRow label="On Leave" value={staffAttendanceStats.totalOnLeave} color="text-info" icon="fa-plane-departure" />
+                    )}
                     {checkedIn != null && (
                       <div className="pt-2 border-t border-border/50 flex justify-between items-center text-[10px] text-muted">
                         <span className="font-bold">Checked In</span>

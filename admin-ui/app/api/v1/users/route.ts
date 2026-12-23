@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/users/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/users/GET] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json(
@@ -59,7 +59,6 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown> = {};
   try {
     body = await request.json();
-    console.log(`[API/v1/users/POST] Payload:`, body);
   } catch {
     console.error("[API/v1/users/POST] Failed to parse body");
     return NextResponse.json({ message: "Invalid request body" }, { status: 400 });
@@ -79,7 +78,7 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await res.json().catch(() => ({}));
-    console.log(`[API/v1/users/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR", data);
+    console.log(`[API/v1/users/POST] Status: ${res.status}`, res.ok ? "✓ OK" : "✗ ERROR");
 
     if (!res.ok) {
       return NextResponse.json(

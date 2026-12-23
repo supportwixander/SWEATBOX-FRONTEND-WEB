@@ -52,7 +52,6 @@ export async function POST(req: Request) {
   const body = await req.json();
 
   console.log("[DEBUG] Backend POST to:", `${API_BASE_URL}/api/v1/members`);
-  console.log("[DEBUG] Backend request body:", JSON.stringify(body, null, 2));
 
   const res = await fetch(`${API_BASE_URL}/api/v1/members`, {
     method: "POST",
@@ -66,7 +65,6 @@ export async function POST(req: Request) {
   // Log raw response for debugging
   const rawText = await res.text();
   console.log("[DEBUG] Backend response status:", res.status);
-  console.log("[DEBUG] Backend response body:", rawText);
   
   let data: Record<string, unknown> = {};
   try {
