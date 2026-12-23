@@ -78,6 +78,21 @@ export type Permission =
   /** StaffLeavesController: decisions, calendar, balances, reports, rules (Management). */
   | "leave.manage"
   /**
+   * StaffAttendancesController: own clock in/out and history. The staff record
+   * is resolved through the leave API, which is FrontDesk; coaches have none.
+   */
+  | "attendance.self"
+  /** StaffAttendancesController: everyone's records, stats, clocking for others. */
+  | "attendance.report"
+  /** StaffAttendancesController: DELETE. */
+  | "attendance.delete"
+  /** ClassBookingsController: PATCH /{id}/cancel (FrontDesk). */
+  | "booking.cancel"
+  /** Finishing a class or PT session (Operations). */
+  | "session.finish"
+  /** UsersController: PUT /{id}/reset-password. */
+  | "user.resetPassword"
+  /**
    * PaymentsController: GET /payments/summary, payment method admin;
    * CoachesController: GET /coaches/{id}/payroll-summary.
    */
@@ -118,6 +133,12 @@ const ALLOWED: Record<Permission, Role[]> = {
   "loyalty.write": ["SuperAdmin", "Admin"],
   "leave.apply": ["SuperAdmin", "Admin", "Staff"],
   "leave.manage": ["SuperAdmin", "Admin"],
+  "attendance.self": ["SuperAdmin", "Admin", "Staff"],
+  "attendance.report": ["SuperAdmin", "Admin"],
+  "attendance.delete": ["SuperAdmin"],
+  "booking.cancel": ["SuperAdmin", "Admin", "Staff"],
+  "session.finish": ["SuperAdmin", "Admin", "Staff", "Coach"],
+  "user.resetPassword": ["SuperAdmin"],
   "finance.read": ["SuperAdmin"],
   // Every role that could open the section before, minus Admin. Pages inside
   // still apply their own narrower permission on top of this.

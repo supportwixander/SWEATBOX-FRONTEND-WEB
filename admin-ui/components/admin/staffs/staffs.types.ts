@@ -20,6 +20,7 @@ export type Branch = {
 
 export type Staff = {
   id: string;
+  userId?: string | null;
   fullName?: string | null;
   email?: string | null;
   phoneNumber?: string | null;

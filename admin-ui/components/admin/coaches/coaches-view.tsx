@@ -5,6 +5,9 @@ import Image from "next/image";
 import { redirectToLoginIfUnauthorized } from "@/lib/auth/client-guard";
 import { API_BASE_URL } from "@/lib/auth/constants";
 import { authFetch } from "@/lib/auth/client-fetch";
+import { CoachPtSessions, CoachUpcomingClasses } from "@/components/admin/coaches/coach-schedule";
+import { PasswordModal } from "@/components/admin/password-modal";
+import { useRole } from "@/contexts/role-context";
 import { downloadXlsx } from "@/lib/export";
 import { EditCoachModal } from "./edit-coach-modal";
 
@@ -21,6 +24,7 @@ type CoachSortKey = "fullName" | "specialization" | "rating" | "totalClasses" | 
 
 type Coach = {
   id: string;
+  userId?: string | null;
   fullName?: string | null;
   specialization?: string | null;
   profileImageUrl?: string | null;
@@ -87,13 +91,15 @@ export const CoachesView = forwardRef<CoachesViewHandle, CoachesViewProps>(funct
   const [sortKey, setSortKey] = useState<CoachSortKey>("fullName");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [editMode, setEditMode] = useState(false);
+  const canResetPassword = useRole().can("user.resetPassword");
+  const [passwordUser, setPasswordUser] = useState<{ id: string; name: string } | null>(null);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [statusLoading, setStatusLoading] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<"info" | "history">("info");
+  const [detailTab, setDetailTab] = useState<"info" | "history" | "classes" | "pt">("info");
   const [attendanceHistory, setAttendanceHistory] = useState<CoachAttendanceRecord[]>([]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceError, setAttendanceError] = useState("");
@@ -570,7 +576,7 @@ export const CoachesView = forwardRef<CoachesViewHandle, CoachesViewProps>(funct
             </div>
 
             {/* Tab Buttons */}
-            <div className="flex gap-1 mb-4 border-b border-border">
+            <div className="flex gap-1 mb-4 border-b border-border overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setDetailTab("info")}
@@ -596,12 +602,29 @@ export const CoachesView = forwardRef<CoachesViewHandle, CoachesViewProps>(funct
               >
                 History
               </button>
+              {([["classes", "Upcoming Classes"], ["pt", "PT Sessions"]] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setDetailTab(id)}
+                  className={`px-4 py-2 text-sm font-bold whitespace-nowrap transition border-b-2 ${detailTab === id
+                      ? "border-sweat text-accent-ink"
+                      : "border-transparent text-muted hover:text-fg"
+                    }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             {detailLoading ? (
               <p className="text-muted">Loading detail...</p>
             ) : detailError ? (
               <p className="text-danger">{detailError}</p>
+            ) : detailTab === "classes" ? (
+              <CoachUpcomingClasses coachId={selected.id} />
+            ) : detailTab === "pt" ? (
+              <CoachPtSessions coachId={selected.id} />
             ) : detailTab === "info" ? (
               <div className="space-y-2 text-sm text-fg-soft">
                 {[
@@ -630,12 +653,24 @@ export const CoachesView = forwardRef<CoachesViewHandle, CoachesViewProps>(funct
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => setSelected(null)}
+                    onClick={() => setEditMode(true)}
                     className="bg-sweat/10 border border-sweat/30 text-accent-ink px-4 py-2 rounded-lg text-sm font-bold hover:bg-sweat/20 transition mr-2"
                   >
                     <i className="fas fa-edit mr-2" aria-hidden />
                     Edit Coach
                   </button>
+                  {canResetPassword && selected.userId ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPasswordUser({ id: selected.userId ?? "", name: selected.fullName ?? "Coach" })
+                      }
+                      className="bg-sidebar border border-border text-fg px-4 py-2 rounded-lg text-sm hover:bg-fg/5 transition"
+                    >
+                      <i className="fas fa-key mr-2" aria-hidden />
+                      Reset password
+                    </button>
+                  ) : null}
                 </div>
               </div>
             ) : (
@@ -699,13 +734,15 @@ export const CoachesView = forwardRef<CoachesViewHandle, CoachesViewProps>(funct
       )}
 
       {/* Edit Coach Modal - shown when Edit button is clicked */}
-      {selected && (
+      {selected && editMode && (
         <EditCoachModal
           coach={selected}
-          onClose={() => setSelected(null)}
-          onSuccess={() => { void loadCoaches(page, keyword); setSelected(null); }}
+          onClose={() => setEditMode(false)}
+          onSuccess={() => { void loadCoaches(page, keyword); setEditMode(false); setSelected(null); }}
         />
       )}
+
+      {passwordUser && <PasswordModal user={passwordUser} onClose={() => setPasswordUser(null)} />}
 
       {deleteId && (
         <div className="fixed inset-0 bg-overlay z-50 flex items-center justify-center backdrop-blur-sm">

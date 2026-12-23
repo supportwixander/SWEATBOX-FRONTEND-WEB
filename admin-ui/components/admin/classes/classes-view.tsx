@@ -1142,6 +1142,10 @@ export function ClassesView({ initialStatus }: { initialStatus?: StatusTab }) {
         <ClassDetailModal
           cls={detailTarget}
           onClose={() => setDetailTarget(null)}
+          onChanged={() => {
+            setCalendarRefreshKey((k) => k + 1);
+            void loadClasses(page, keyword);
+          }}
           onDuplicate={
             canWriteClass
               ? (cls) => {

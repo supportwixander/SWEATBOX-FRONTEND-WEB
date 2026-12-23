@@ -10,6 +10,7 @@ import { EditMemberModal } from "@/components/admin/members/edit-member-modal";
 import { QuickRegisterModal } from "@/components/admin/quick-register-modal";
 import { MemberPointsModal } from "@/components/admin/loyalty/member-points-modal";
 import { useRole } from "@/contexts/role-context";
+import { MEMBER_TABS, type MemberTab } from "@/lib/member-tabs";
 import {
   branchMembershipLabel,
   formatClassCredits,
@@ -19,11 +20,10 @@ import {
   type PagedResponse,
 } from "@/components/admin/members/members.types";
 
-type FilterTab = "all" | "active";
 type SortKey = keyof ApiMember;
 type SortDir = "asc" | "desc";
 
-export function MembersView() {
+export function MembersView({ initialTab = "all" }: { initialTab?: MemberTab }) {
   const { can } = useRole();
   // Registration goes through `POST /members/register`, which requires the
   // waiver, the house rules and a signature; editing is a separate permission.
@@ -32,7 +32,7 @@ export function MembersView() {
   const canSeePoints = can("loyalty.read");
   const [pointsMember, setPointsMember] = useState<ApiMember | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
-  const [memberFilterTab, setMemberFilterTab] = useState<FilterTab>("all");
+  const [memberFilterTab, setMemberFilterTab] = useState<MemberTab>(initialTab);
   const [keyword, setKeyword] = useState("");
   const [members, setMembers] = useState<ApiMember[]>([]);
   const [page, setPage] = useState(1);
@@ -106,7 +106,7 @@ export function MembersView() {
   }, []);
 
   const loadMembers = useCallback(
-    async (q: string, tab: FilterTab, targetPage: number) => {
+    async (q: string, tab: MemberTab, targetPage: number) => {
       setLoading(true);
       setError("");
       const trimmed = q.trim();
@@ -120,10 +120,11 @@ export function MembersView() {
         endpoint = `${API_BASE_URL}/api/v1/members/search`;
         params.set("keyword", trimmed);
       } else {
+        // Every tab but "all" is its own endpoint, named like the tab.
         endpoint =
-          tab === "active"
-            ? `${API_BASE_URL}/api/v1/members/active`
-            : `${API_BASE_URL}/api/v1/members`;
+          tab === "all"
+            ? `${API_BASE_URL}/api/v1/members`
+            : `${API_BASE_URL}/api/v1/members/${tab}`;
         params.set("search", q);
       }
       const res = await authFetch(`${endpoint}?${params.toString()}`, {
@@ -320,32 +321,22 @@ export function MembersView() {
     <div className="bg-card rounded-xl border border-border overflow-hidden">
       <div className="p-4 sm:p-6 border-b border-border flex flex-col xl:flex-row xl:justify-between xl:items-center gap-4">
         <div className="flex gap-4 overflow-x-auto" data-help-target="members-tabs">
-          <button
-            type="button"
-            onClick={() => {
-              setMemberFilterTab("all");
-              setPage(1);
-            }}
-            className={`text-sm font-bold pb-2 transition border-b-2 ${memberFilterTab === "all"
-              ? "border-sweat text-accent-ink"
-              : "border-transparent text-muted hover:text-fg"
-              }`}
-          >
-            All Data Member
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMemberFilterTab("active");
-              setPage(1);
-            }}
-            className={`text-sm font-bold pb-2 transition border-b-2 ${memberFilterTab === "active"
-              ? "border-sweat text-accent-ink"
-              : "border-transparent text-muted hover:text-fg"
-              }`}
-          >
-            Active Member
-          </button>
+          {MEMBER_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setMemberFilterTab(tab.id);
+                setPage(1);
+              }}
+              className={`text-sm font-bold pb-2 whitespace-nowrap transition border-b-2 ${memberFilterTab === tab.id
+                ? "border-sweat text-accent-ink"
+                : "border-transparent text-muted hover:text-fg"
+                }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center sm:flex-wrap">

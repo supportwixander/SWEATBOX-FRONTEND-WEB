@@ -5,6 +5,10 @@ export type Branch = {
   branchName?: string | null;
   name?: string | null;
   isActive?: boolean;
+  /** Where staff must be to clock in, and how far from it they may stand. */
+  latitude?: number;
+  longitude?: number;
+  attendanceRadiusMeter?: number;
 };
 
 export async function listBranches(options?: RequestOptions): Promise<Branch[]> {

@@ -8,6 +8,7 @@ import { authFetch, clearAuthTokenLocal } from "@/lib/auth/client-fetch";
 import { useEffect, useState } from "react";
 import { adminPaths } from "@/lib/admin-routes";
 import { useRole } from "@/contexts/role-context";
+import { PasswordModal } from "@/components/admin/password-modal";
 
 type ProfileData = {
   fullName?: string | null;
@@ -26,6 +27,7 @@ const mainNav: NavItem[] = [
   { href: adminPaths.workout, label: "Workout", icon: "fa-dumbbell", id: "workout" },
   { href: adminPaths.members, label: "Memberships", icon: "fa-users", id: "members" },
   { href: adminPaths.reports, label: "Attendance Reports", icon: "fa-clipboard-check", id: "reports" },
+  { href: adminPaths.myAttendance, label: "My Attendance", icon: "fa-user-clock", id: "my-attendance" },
   { href: adminPaths.users, label: "User Management", icon: "fa-user-shield", id: "users" },
   { href: adminPaths.staffLeaves, label: "Staff Leave", icon: "fa-plane-departure", id: "staff-leaves" },
   { href: adminPaths.pt, label: "Personal Training", icon: "fa-id-badge", id: "pt" },
@@ -94,6 +96,7 @@ export function AdminSidebar({
   const pathname = usePathname();
   const { displayName, displayRole, currentRole, isPreviewing, can } = useRole();
   const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const isSuperadmin = currentRole === "superadmin";
 
@@ -102,6 +105,8 @@ export function AdminSidebar({
     if (item.id === "pos") return currentRole !== "member";
     if (item.id === "loyalty") return can("loyalty.read");
     if (item.id === "staff-leaves") return can("leave.apply");
+    if (item.id === "my-attendance") return can("attendance.self");
+    if (item.id === "reports") return can("attendance.report");
     return true;
   });
 
@@ -290,6 +295,15 @@ export function AdminSidebar({
           </div>
           <button
             type="button"
+            onClick={() => setChangingPassword(true)}
+            title={collapsed ? "Change password" : undefined}
+            className="mt-3 w-full bg-fg/5 hover:bg-fg/10 text-fg py-2 rounded-lg text-sm border border-border transition"
+          >
+            <i className={`fas fa-key ${collapsed ? "lg:mr-0" : ""} mr-2`} aria-hidden />
+            <span className={collapsed ? "lg:hidden" : ""}>Change password</span>
+          </button>
+          <button
+            type="button"
             onClick={logout}
             title={collapsed ? "Logout" : undefined}
             className="mt-3 w-full bg-fg/5 hover:bg-fg/10 text-fg py-2 rounded-lg text-sm border border-border transition"
@@ -299,6 +313,7 @@ export function AdminSidebar({
           </button>
         </div>
       </aside>
+      {changingPassword ? <PasswordModal onClose={() => setChangingPassword(false)} /> : null}
     </>
   );
 }

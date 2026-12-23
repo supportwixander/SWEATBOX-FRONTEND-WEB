@@ -6,6 +6,11 @@ import { API_BASE_URL } from "@/lib/auth/constants";
 import { authFetch } from "@/lib/auth/client-fetch";
 import { redirectToLoginIfUnauthorized } from "@/lib/auth/client-guard";
 import { downloadXlsx } from "@/lib/export";
+import { ConfirmDialog } from "@/components/ui/modal";
+import { FormError } from "@/components/ui/field";
+import { useToast } from "@/components/ui/toast";
+import { errorMessageOf } from "@/lib/api/http";
+import { completePtSession } from "@/lib/api/pt-sessions";
 import {
   CreatePtSessionModal,
   type PtSessionFormValues,
@@ -51,6 +56,10 @@ export function PtSessionTab() {
   const [addMemberTarget, setAddMemberTarget] = useState<PtSession | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PtSession | null>(null);
   const [detailTarget, setDetailTarget] = useState<PtSession | null>(null);
+  const toast = useToast();
+  const [completeTarget, setCompleteTarget] = useState<PtSession | null>(null);
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   // Lifted participants cache — shared by expandable rows and the detail modal.
@@ -360,6 +369,24 @@ export function PtSessionTab() {
     void loadSessions(page);
   }
 
+  async function handleComplete() {
+    if (!completeTarget || completing) return;
+    setCompleting(true);
+    setCompleteError(null);
+    try {
+      await completePtSession(completeTarget.id);
+      toast.success("PT session completed.");
+      invalidateParticipants(completeTarget.id);
+      setExpandedId(null);
+      setCompleteTarget(null);
+      void loadSessions(page);
+    } catch (err) {
+      setCompleteError(errorMessageOf(err, "Failed to complete the PT session"));
+    } finally {
+      setCompleting(false);
+    }
+  }
+
   async function exportXlsx() {
     const res = await authFetch(`${API_BASE_URL}/api/v1/pt-sessions`, {
       cache: "no-store",
@@ -562,7 +589,7 @@ export function PtSessionTab() {
                       >
                         <i className="fas fa-eye" aria-hidden />
                       </button>
-                      {isGroup(s) && !isCancelled(s) && (
+                      {isGroup(s) && statusLabel(s) === "Active" && (
                         <button
                           type="button"
                           title="Add Member"
@@ -572,7 +599,21 @@ export function PtSessionTab() {
                           <i className="fas fa-user-plus" aria-hidden />
                         </button>
                       )}
-                      {!isCancelled(s) && (
+                      {statusLabel(s) === "Active" && (
+                        <button
+                          type="button"
+                          title="Complete Session"
+                          aria-label="Complete Session"
+                          onClick={() => {
+                            setCompleteError(null);
+                            setCompleteTarget(s);
+                          }}
+                          className="text-success hover:text-success mx-1"
+                        >
+                          <i className="fas fa-circle-check" aria-hidden />
+                        </button>
+                      )}
+                      {statusLabel(s) === "Active" && (
                         <button
                           type="button"
                           title="Cancel Session"
@@ -675,6 +716,26 @@ export function PtSessionTab() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(completeTarget)}
+        title="Complete this PT session?"
+        confirmLabel="Complete session"
+        busy={completing}
+        message={
+          <div className="space-y-3">
+            <p>
+              {completeTarget && isGroup(completeTarget)
+                ? "One session is deducted from the package owner."
+                : "One session is deducted from each participant who checked in. Participants who did not check in are not charged."}{" "}
+              This cannot be undone.
+            </p>
+            <FormError message={completeError} />
+          </div>
+        }
+        onConfirm={() => void handleComplete()}
+        onCancel={() => setCompleteTarget(null)}
+      />
 
       {detailTarget && (
         <PtSessionDetailModal

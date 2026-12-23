@@ -6,8 +6,9 @@ import { API_BASE_URL } from "@/lib/auth/constants";
 import { authFetch } from "@/lib/auth/client-fetch";
 import { downloadXlsx } from "@/lib/export";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { MemberPtHistory } from "@/components/admin/member-pt-history";
 
-type HistoryTab = "coaches" | "members";
+type HistoryTab = "coaches" | "members" | "pt";
 
 type Coach = {
   id: string;
@@ -371,7 +372,19 @@ export function HistoryView() {
         >
           Member Booking
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("pt")}
+          className={`px-4 py-3 text-sm font-bold transition border-b-2 ${activeTab === "pt"
+            ? "border-sweat text-accent-ink"
+            : "border-transparent text-muted hover:text-fg"
+            }`}
+        >
+          Member PT Sessions
+        </button>
       </div>
+
+      {activeTab === "pt" && <MemberPtHistory members={members} loading={membersLoading} />}
 
       {/* Coach Attendance Tab */}
       {activeTab === "coaches" && (

@@ -6,6 +6,8 @@ import { redirectToLoginIfUnauthorized } from "@/lib/auth/client-guard";
 import { API_BASE_URL } from "@/lib/auth/constants";
 import { authFetch } from "@/lib/auth/client-fetch";
 import { downloadXlsx } from "@/lib/export";
+import { PasswordModal } from "@/components/admin/password-modal";
+import { useRole } from "@/contexts/role-context";
 import { EditStaffModal } from "@/components/admin/staffs/edit-staff-modal";
 import {
   type Branch,
@@ -18,6 +20,8 @@ type IsActiveFilter = "all" | "true" | "false";
 export type StaffsViewHandle = { reload: () => void };
 
 export const StaffsView = forwardRef<StaffsViewHandle>(function StaffsView(_props, ref) {
+  const canResetPassword = useRole().can("user.resetPassword");
+  const [passwordUser, setPasswordUser] = useState<{ id: string; name: string } | null>(null);
   const [staffs, setStaffs] = useState<Staff[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(10);
@@ -437,6 +441,17 @@ export const StaffsView = forwardRef<StaffsViewHandle>(function StaffsView(_prop
                       >
                         <i className="fas fa-edit" aria-hidden />
                       </button>
+                      {canResetPassword && s.userId ? (
+                        <button
+                          type="button"
+                          onClick={() => setPasswordUser({ id: s.userId ?? "", name: s.fullName ?? "Staff" })}
+                          title="Reset password"
+                          aria-label={`Reset password of ${s.fullName ?? "staff"}`}
+                          className="px-3 py-1.5 rounded-lg text-xs font-bold border border-border text-fg hover:bg-fg/5 transition"
+                        >
+                          <i className="fas fa-key" aria-hidden />
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => {
@@ -494,6 +509,8 @@ export const StaffsView = forwardRef<StaffsViewHandle>(function StaffsView(_prop
           }}
         />
       )}
+
+      {passwordUser && <PasswordModal user={passwordUser} onClose={() => setPasswordUser(null)} />}
 
       {deleteId && (
         <div className="fixed inset-0 bg-overlay z-50 flex items-center justify-center backdrop-blur-sm">

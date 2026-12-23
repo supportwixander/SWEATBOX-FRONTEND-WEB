@@ -282,3 +282,11 @@ export function getMemberBenefits(
     ...options,
   });
 }
+
+export type ReferralValidation = { valid: boolean; message: string };
+
+/** Whether a referral code would be accepted; names nobody. */
+export const validateReferralCode = (code: string) =>
+  apiGet<ReferralValidation>(`${REFERRALS}/validate?code=${encodeURIComponent(code)}`, {
+    errorMessage: "Failed to check the referral code",
+  });

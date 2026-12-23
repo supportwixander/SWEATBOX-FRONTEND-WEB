@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { setAuthTokenLocal } from "@/lib/auth/client-fetch";
@@ -110,6 +111,12 @@ export default function LoginPage() {
           >
             {loading ? "Signing in..." : "Login"}
           </button>
+          <Link
+            href="/forgot-password"
+            className="block text-center text-sm text-accent-ink hover:underline"
+          >
+            Forgot password?
+          </Link>
         </form>
       </section>
     </main>

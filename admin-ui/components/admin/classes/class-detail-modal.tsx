@@ -11,11 +11,16 @@ import {
 } from "@/components/admin/classes/classes.types";
 import {
   activateClassSession,
+  cancelClassBooking,
+  finishClass,
   listBookingsForSchedule,
   remainingSlotsOf,
   sessionActivationBlocker,
   type ClassBooking,
 } from "@/lib/api/classes";
+import { ConfirmDialog } from "@/components/ui/modal";
+import { FormError } from "@/components/ui/field";
+import { useRole } from "@/contexts/role-context";
 import { errorMessageOf } from "@/lib/api/http";
 import { recordManualAttendance } from "@/lib/api/attendance";
 import { memberDisplayName, searchMembers, type ApiMember } from "@/lib/api/members";
@@ -23,6 +28,8 @@ import { memberDisplayName, searchMembers, type ApiMember } from "@/lib/api/memb
 type Props = {
   cls: ApiClass;
   onClose: () => void;
+  /** A booking was cancelled or the class finished, so lists are out of date. */
+  onChanged?: () => void;
   /** Opens the create form as a copy of this class, when the viewer may write. */
   onDuplicate?: (cls: ApiClass) => void;
 };
@@ -167,7 +174,12 @@ function IdRow({ label, value }: { label: string; value: string | null | undefin
   );
 }
 
-export function ClassDetailModal({ cls, onClose, onDuplicate }: Props) {
+export function ClassDetailModal({ cls, onClose, onChanged, onDuplicate }: Props) {
+  const { can } = useRole();
+  /** What the confirm dialog is asking about: one booking, or the whole class. */
+  const [confirming, setConfirming] = useState<ClassBooking | "finish" | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [detail, setDetail] = useState<ApiClass | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -313,6 +325,37 @@ export function ClassDetailModal({ cls, onClose, onDuplicate }: Props) {
     }
   }
 
+  /** Cancel a booking or finish the class; the backend decides if it may. */
+  async function runConfirmed() {
+    if (!confirming || confirmBusy) return;
+    setConfirmBusy(true);
+    setConfirmError(null);
+    setActivateMessage("");
+    setAttendanceMessage("");
+    setAttendanceError("");
+    try {
+      if (confirming === "finish") {
+        await finishClass(c.id);
+        setActivateMessage("Class finished.");
+      } else {
+        await cancelClassBooking(confirming.id);
+        setAttendanceMessage(`${confirming.memberName || "Member"}: booking cancelled.`);
+      }
+      setConfirming(null);
+      setReloadKey((v) => v + 1);
+      onChanged?.();
+    } catch (err) {
+      setConfirmError(errorMessageOf(err, "The change could not be saved."));
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+
+  function askConfirm(target: ClassBooking | "finish") {
+    setConfirmError(null);
+    setConfirming(target);
+  }
+
   /**
    * Mark a member present without their QR.
    *
@@ -404,7 +447,12 @@ export function ClassDetailModal({ cls, onClose, onDuplicate }: Props) {
     }
   }
 
+  const isBooked = (b: ClassBooking) =>
+    !b.isCancelled && (b.bookingStatus ?? "booked").toLowerCase() === "booked";
+  const notCheckedIn = attendees.filter(isBooked).length;
+
   return (
+    <>
     <div
       className="fixed inset-0 bg-overlay z-50 flex items-center justify-center backdrop-blur-sm p-4"
       onClick={(e) => {
@@ -591,6 +639,18 @@ export function ClassDetailModal({ cls, onClose, onDuplicate }: Props) {
                   </>
                 )}
 
+                {c.isSessionActive && !attendanceClosed && can("session.finish") && (
+                  <button
+                    type="button"
+                    onClick={() => askConfirm("finish")}
+                    disabled={attendeesLoading || bulkRunning || attendingId !== null}
+                    className="w-full bg-card border border-border text-fg py-2 rounded-lg text-xs font-bold hover:border-sweat transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <i className="fas fa-flag-checkered text-accent-ink" aria-hidden />
+                    Finish class
+                  </button>
+                )}
+
                 {activateMessage && (
                   <p className="text-xs text-success bg-green-500/10 border border-green-500/30 rounded px-3 py-2">
                     {activateMessage}
@@ -682,6 +742,18 @@ export function ClassDetailModal({ cls, onClose, onDuplicate }: Props) {
                                 title="Mark present without scanning the member QR code"
                               >
                                 {attendingId === b.memberId ? "Marking…" : "Mark present"}
+                              </button>
+                            )}
+                            {isBooked(b) && !attendanceClosed && can("booking.cancel") && (
+                              <button
+                                type="button"
+                                onClick={() => askConfirm(b)}
+                                disabled={attendingId !== null || bulkRunning}
+                                className="text-xs text-muted hover:text-danger px-1 py-1 transition disabled:opacity-40"
+                                title="Cancel this booking"
+                                aria-label={`Cancel booking of ${b.memberName || "member"}`}
+                              >
+                                <i className="fas fa-xmark" aria-hidden />
                               </button>
                             )}
                             <span
@@ -858,5 +930,34 @@ export function ClassDetailModal({ cls, onClose, onDuplicate }: Props) {
         </div>
       </div>
     </div>
+
+    <ConfirmDialog
+      open={confirming !== null}
+      destructive
+      busy={confirmBusy}
+      title={confirming === "finish" ? "Finish this class?" : "Cancel this booking?"}
+      confirmLabel={confirming === "finish" ? "Finish class" : "Cancel booking"}
+      message={
+        <div className="space-y-3">
+          {confirming === "finish" ? (
+            <p>
+              Attendance closes and this cannot be undone.{" "}
+              {notCheckedIn > 0
+                ? `${notCheckedIn} booked ${notCheckedIn === 1 ? "member" : "members"} not marked present will be recorded as a no-show and lose the credit or visit used.`
+                : "Everyone who booked has been marked present."}
+            </p>
+          ) : (
+            <p>
+              <strong className="text-fg">{confirming?.memberName || "This member"}</strong> loses their
+              place in {c.className}. Bookings can only be cancelled more than 3 hours before class.
+            </p>
+          )}
+          <FormError message={confirmError} />
+        </div>
+      }
+      onConfirm={() => void runConfirmed()}
+      onCancel={() => setConfirming(null)}
+    />
+    </>
   );
 }

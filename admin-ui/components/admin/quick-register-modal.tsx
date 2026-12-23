@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/field";
 import { SignaturePad } from "@/components/ui/signature-pad";
 import { useToast } from "@/components/ui/toast";
+import { validateReferralCode, type ReferralValidation } from "@/lib/api/customer-benefits";
 import { ApiError, apiRequest, errorMessage } from "@/lib/api/client";
 import { dateToWire, todayInJakarta } from "@/lib/format";
 import type { Branch } from "@/lib/branches";
@@ -126,6 +127,9 @@ export function QuickRegisterModal({
   const [waiverAccepted, setWaiverAccepted] = useState(false);
   const [houseRulesAccepted, setHouseRulesAccepted] = useState(false);
   const [signature, setSignature] = useState("");
+  const [referralCode, setReferralCode] = useState("");
+  /** The API's opinion of the code; it never blocks the registration. */
+  const [referralCheck, setReferralCheck] = useState<ReferralValidation | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -137,6 +141,8 @@ export function QuickRegisterModal({
     setWaiverAccepted(false);
     setHouseRulesAccepted(false);
     setSignature("");
+    setReferralCode("");
+    setReferralCheck(null);
     setError(null);
     setFieldErrors({});
   }, [open, defaultBranchId, initialQuery]);
@@ -149,6 +155,17 @@ export function QuickRegisterModal({
       delete next[key];
       return next;
     });
+  }
+
+  async function checkReferral() {
+    const code = referralCode.trim();
+    if (!code) return;
+    try {
+      setReferralCheck(await validateReferralCode(code));
+    } catch {
+      // Only a preview: the backend checks the code again on registration.
+      setReferralCheck(null);
+    }
   }
 
   /**
@@ -215,6 +232,7 @@ export function QuickRegisterModal({
       houseRulesAccepted,
       signatureImageData: signature,
       homeClubBranchId: form.homeClubBranchId || null,
+      referralCode: referralCode.trim() || null,
     };
 
     setError(null);
@@ -251,6 +269,10 @@ export function QuickRegisterModal({
         );
       }
 
+      if (body.referralCode && member.referralMessage) {
+        toast.info("Referral code", member.referralMessage);
+      }
+
       onRegistered(member);
       onClose();
     } catch (err) {
@@ -273,7 +295,7 @@ export function QuickRegisterModal({
       busy={submitting}
       size="xl"
       title="Quick Register"
-      subtitle="All fields are required. The member signs the waiver and house rules here."
+      subtitle="Every field not marked optional is required. The member signs the waiver and house rules here."
     >
       <form id="quick-register-form" onSubmit={handleSubmit} className="space-y-6">
         <section className="space-y-4">
@@ -417,6 +439,26 @@ export function QuickRegisterModal({
               </select>
             </Field>
           </div>
+
+          <Field
+            label="Referral Code"
+            htmlFor="qr-referral"
+            hint={referralCheck?.valid ? referralCheck.message : "Optional — the code of the member who referred them."}
+            error={referralCheck && !referralCheck.valid ? referralCheck.message : undefined}
+          >
+            <input
+              id="qr-referral"
+              type="text"
+              autoComplete="off"
+              className={inputClass(referralCheck?.valid === false)}
+              value={referralCode}
+              onChange={(e) => {
+                setReferralCode(e.target.value);
+                setReferralCheck(null);
+              }}
+              onBlur={() => void checkReferral()}
+            />
+          </Field>
         </section>
 
         <section className="space-y-4">

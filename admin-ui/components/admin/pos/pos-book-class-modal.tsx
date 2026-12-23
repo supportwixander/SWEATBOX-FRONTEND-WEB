@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { errorMessageOf } from "@/lib/api/http";
-import { bookedCountOf, createClassBooking, remainingSlotsOf, type ApiClass } from "@/lib/api/classes";
+import { useLoad } from "@/components/admin/staff-leaves/leave-shared";
+import { bookedCountOf, createClassBooking, getClassEntitlement, remainingSlotsOf, type ApiClass } from "@/lib/api/classes";
 import {
   dropInOptionSubtitle,
   loadDropInOptions,
@@ -142,7 +143,23 @@ export function PosBookClassModal({
   /** True once a drop-in for this booking has been settled. */
   const [dropInPaid, setDropInPaid] = useState(false);
 
-  const duplicate = alreadyBookedScheduleIds.includes(schedule.id);
+  /**
+   * How the backend says this member would attend, asked before booking, with
+   * the drop-in tiers when that is what they need. A failure here changes
+   * nothing: the booking itself still decides, and still opens the offer.
+   */
+  const loadCheck = useCallback(async () => {
+    const entitlement = await getClassEntitlement(customer.id, schedule.id);
+    return {
+      entitlement,
+      offer: entitlement.requiresDropInPurchase ? await loadDropInOptions(branchName) : null,
+    };
+  }, [customer.id, schedule.id, branchName]);
+  const check = useLoad(loadCheck, "Failed to check the member's access");
+  const entitlement = check.data?.entitlement;
+
+  const duplicate =
+    alreadyBookedScheduleIds.includes(schedule.id) || entitlement?.alreadyBooked === true;
 
   const openOffer = useCallback(async () => {
     if (offerLoading) return;
@@ -193,7 +210,8 @@ export function PosBookClassModal({
     void book(true);
   }, [book]);
 
-  const options = offer?.options ?? [];
+  const shownOffer = offer ?? (dropInPaid ? null : (check.data?.offer ?? null));
+  const options = shownOffer?.options ?? [];
 
   /*
    * The one line the drop-in sale consists of, built once per selected tier.
@@ -270,6 +288,18 @@ export function PosBookClassModal({
               </p>
             )}
 
+            {!duplicate && !error && !dropInPaid && entitlement?.message && (
+              <p
+                className={`text-xs px-3 py-2 rounded mb-3 border ${
+                  entitlement.canBook
+                    ? "text-success bg-green-500/10 border-green-500/30"
+                    : "text-warning bg-yellow-500/10 border-yellow-500/30"
+                }`}
+              >
+                {entitlement.message}
+              </p>
+            )}
+
             {error && (
               <p className="text-sm text-danger bg-red-500/10 border border-red-500/30 px-3 py-2 rounded mb-3">
                 {error}
@@ -283,14 +313,14 @@ export function PosBookClassModal({
               </p>
             )}
 
-            {offerLoading && (
+            {(offerLoading || check.loading) && (
               <p className="text-xs text-muted flex items-center gap-2 mb-3">
                 <span className="h-3 w-3 animate-spin rounded-full border-2 border-muted border-t-transparent" />
-                Loading drop-in options…
+                {offerLoading ? "Loading drop-in options…" : "Checking the member's access…"}
               </p>
             )}
 
-            {offer && !offerLoading && (
+            {shownOffer && !offerLoading && (
               <div className="mb-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
                   Pay for drop-in
@@ -301,9 +331,9 @@ export function PosBookClassModal({
                   the payment.
                 </p>
 
-                {offer.warning && (
+                {shownOffer.warning && (
                   <p className="text-[11px] text-warning bg-yellow-500/10 border border-yellow-500/30 px-3 py-2 rounded mb-2">
-                    {offer.warning}
+                    {shownOffer.warning}
                   </p>
                 )}
 
@@ -347,7 +377,7 @@ export function PosBookClassModal({
               </div>
             )}
 
-            {!offer && (
+            {!shownOffer && (
               <p className="text-[11px] text-muted mb-3">
                 Classes are deducted from a valid membership entitlement. If the member
                 has none, the POS offers a drop-in after the backend rejects the
@@ -366,7 +396,7 @@ export function PosBookClassModal({
 
             {/* Escape hatch: sell a drop-in even when the refusal was worded in
                 a way this screen did not recognise. */}
-            {!offer && error && !offerLoading && (
+            {!shownOffer && error && !offerLoading && (
               <button
                 type="button"
                 onClick={() => void openOffer()}

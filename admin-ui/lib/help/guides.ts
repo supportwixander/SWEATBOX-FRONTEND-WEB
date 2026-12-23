@@ -34,7 +34,7 @@ export const helpGuides: HelpGuide[] = [
       },
       {
         title: "Check the expiry alert",
-        body: "When memberships are due to expire in the next 5 days, a yellow banner appears above the metrics. Click View Data to open Memberships filtered to those members.",
+        body: "When memberships are due to expire in the next 7 days, a yellow banner appears above the metrics. Click View Data to open Memberships filtered to those members.",
         target: t("dashboard-expiry-alert"),
       },
       {
@@ -68,11 +68,11 @@ export const helpGuides: HelpGuide[] = [
       {
         slug: "act-on-expiring-memberships",
         title: "Act on expiring memberships",
-        summary: "Find members whose membership ends within five days and follow up.",
+        summary: "Find members whose membership ends within seven days and follow up.",
         steps: [
           "Open Dashboard.",
           "Look for the Upcoming Expiry Alert banner near the top of the page.",
-          "Click View Data to open Memberships.",
+          "Click View Data to open Memberships on the Expiring Soon tab.",
           "Contact or renew each member from the member detail view.",
         ],
         keywords: ["expiry", "expiring", "renewal", "alert", "churn"],
@@ -99,7 +99,7 @@ export const helpGuides: HelpGuide[] = [
     steps: [
       {
         title: "Choose which members to list",
-        body: "The All Data Member and Active Member tabs switch the table between every record and members with a live membership.",
+        body: "The tabs switch the table between every record and members who are active, expiring within 7 days, expired, frozen or waiting for payment.",
         target: t("members-tabs"),
       },
       {
@@ -419,6 +419,18 @@ export const helpGuides: HelpGuide[] = [
         keywords: ["activate", "session", "coach scan", "qr", "check in"],
       },
       {
+        slug: "finish-a-class",
+        title: "Finish a class or cancel a booking",
+        summary: "Close a running class, or take one member off it.",
+        steps: [
+          "Open Class Management and open the class detail.",
+          "To cancel one booking, click the cross next to the member and confirm. This works until 3 hours before class.",
+          "To close the class, mark everyone who came as present first.",
+          "Click Finish class and confirm. Members still booked are recorded as a no-show and lose the credit or visit used.",
+        ],
+        keywords: ["finish", "complete", "no show", "cancel booking", "end class"],
+      },
+      {
         slug: "record-class-attendance",
         title: "Record class attendance",
         summary: "Mark booked members present, or add a walk-in, from the class detail.",
@@ -657,6 +669,10 @@ export const helpGuides: HelpGuide[] = [
       {
         title: "Review or cancel a session",
         body: "Expand a session row to see its participants, or cancel the session with a reason.",
+      },
+      {
+        title: "Complete a session",
+        body: "Click the check mark once the session is over. A group session takes one session from the package owner; any other session takes one from each participant who checked in.",
       },
     ],
     articles: [
@@ -929,12 +945,17 @@ export const helpGuides: HelpGuide[] = [
     path: adminPaths.reports,
     icon: "fa-clipboard-check",
     summary:
-      "Review staff clock-in and clock-out records, filter by staff member, and export the results.",
+      "Review staff clock-in and clock-out records, filter them, clock staff in or out, and export the results.",
     steps: [
       {
         title: "Choose the staff filter",
         body: "Use the staff selector to narrow the report to one person, or leave it on All Staff.",
         target: t("reports-staff-filter"),
+      },
+      {
+        title: "Narrow the list",
+        body: "Filter by branch, status, date, late arrivals or manual entries. Export filtered downloads only the rows shown.",
+        target: t("reports-filters"),
       },
       {
         title: "Refresh the data",
@@ -969,6 +990,19 @@ export const helpGuides: HelpGuide[] = [
         keywords: ["attendance", "clock in", "clock out", "staff", "late", "report"],
       },
       {
+        slug: "clock-staff-in-or-out",
+        title: "Clock a staff member in or out",
+        summary: "Record attendance for someone who cannot use the staff app.",
+        steps: [
+          "Open Attendance Reports on a device at the branch.",
+          "Click Clock staff in/out and choose the action.",
+          "Select the staff member and, to clock in, the branch.",
+          "Allow location access when the browser asks. The branch's attendance area applies.",
+          "Click Clock in or Clock out.",
+        ],
+        keywords: ["manual attendance", "clock in", "clock out", "forgot", "override", "leave"],
+      },
+      {
         slug: "export-an-attendance-report",
         title: "Export an attendance report",
         summary: "Download staff attendance as a spreadsheet.",
@@ -984,6 +1018,44 @@ export const helpGuides: HelpGuide[] = [
     ],
   },
 
+  // ----------------------------------------------------------------- My attendance
+  {
+    id: "my-attendance",
+    module: "My Attendance",
+    title: "My Attendance Guide",
+    path: adminPaths.myAttendance,
+    icon: "fa-user-clock",
+    summary: "Clock yourself in and out, and review your own attendance history.",
+    steps: [
+      {
+        title: "Check your distance",
+        body: "The page shows how far you are from your branch. The clock button works only inside the branch's attendance area; use Update location after moving.",
+      },
+      {
+        title: "Clock in",
+        body: "Click Clock in, allow the camera, and take a photo. Clocking in needs both the photo and your location.",
+      },
+      {
+        title: "Clock out",
+        body: "Click Clock out at the end of your shift, while still at the branch.",
+      },
+    ],
+    articles: [
+      {
+        slug: "clock-in-from-the-web",
+        title: "Clock in from the web",
+        summary: "Record your own attendance without the staff app.",
+        steps: [
+          "Open My Attendance from the sidebar.",
+          "Allow location access when the browser asks.",
+          "Click Clock in and allow camera access.",
+          "Take the photo to finish.",
+        ],
+        keywords: ["clock in", "clock out", "attendance", "selfie", "location", "shift"],
+      },
+    ],
+  },
+
   // ----------------------------------------------------------------------- History
   {
     id: "history",
@@ -992,11 +1064,11 @@ export const helpGuides: HelpGuide[] = [
     path: adminPaths.history,
     icon: "fa-history",
     summary:
-      "Look up a coach's attendance record or a member's booking history, and export either.",
+      "Look up a coach's attendance record, a member's booking history or a member's PT sessions, and export them.",
     steps: [
       {
         title: "Choose what to look up",
-        body: "Switch between the Coach Attendance and Member Booking tabs.",
+        body: "Switch between the Coach Attendance, Member Booking and Member PT Sessions tabs.",
         target: t("history-tabs"),
       },
       {

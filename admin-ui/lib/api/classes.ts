@@ -1,4 +1,4 @@
-import { ApiError, apiGet, apiPost, apiPut, toList, type PagedResponse, type RequestOptions } from "./http";
+import { ApiError, apiGet, apiPatch, apiPost, apiPut, toList, type PagedResponse, type RequestOptions } from "./http";
 import type {
   AssistantCoachAssignment,
   AssistantCoachSelection,
@@ -294,6 +294,51 @@ export async function listMemberUpcomingBookings(
     { errorMessage: "Failed to load upcoming bookings", ...options }
   );
   return toList(payload);
+}
+
+/**
+ * Cancel a booking for a member. The backend refuses within three hours of the
+ * class and once the member attended or was a no-show.
+ */
+export function cancelClassBooking(bookingId: string): Promise<{ message?: string }> {
+  return apiPatch<{ message?: string }>(
+    `/api/v1/class-bookings/${encodeURIComponent(bookingId)}/cancel`,
+    undefined,
+    { errorMessage: "Failed to cancel the booking" }
+  );
+}
+
+/**
+ * End a class. Anyone still "Booked" becomes a no-show and forfeits the credit
+ * or drop-in visit the booking held.
+ */
+export function finishClass(classScheduleId: string): Promise<{ message?: string }> {
+  return apiPost<{ message?: string }>(
+    `/api/v1/class-schedules/${encodeURIComponent(classScheduleId)}/finish`,
+    undefined,
+    { errorMessage: "Failed to finish the class" }
+  );
+}
+
+/** `ClassEntitlementResponse`: how a member would attend one class. */
+export type ClassEntitlement = {
+  /** HomeMembership, BranchMembership, DropIn or None. */
+  entitlementType: string;
+  canBook: boolean;
+  alreadyBooked: boolean;
+  /** No access at the class branch, and a drop-in would give it. */
+  requiresDropInPurchase: boolean;
+  message: string;
+};
+
+export function getClassEntitlement(
+  memberId: string,
+  classScheduleId: string
+): Promise<ClassEntitlement> {
+  const query = new URLSearchParams({ memberId, classScheduleId });
+  return apiGet<ClassEntitlement>(`/api/v1/class-bookings/entitlement?${query}`, {
+    errorMessage: "Failed to check the member's access",
+  });
 }
 
 /** Attendees of one class (`GET /api/v1/class-bookings/class/{id}`). */

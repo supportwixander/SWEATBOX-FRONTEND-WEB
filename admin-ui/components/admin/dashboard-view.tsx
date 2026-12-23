@@ -266,13 +266,14 @@ export function DashboardView() {
   const [coachesStats, setCoachesStats] = useState<CoachesStatsPayload | null>(null);
   const [recentPayments, setRecentPayments] = useState<RecentPayment[]>([]);
   const [todayClasses, setTodayClasses] = useState<TodayClass[]>([]);
+  const [expiringCount, setExpiringCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [statsBreakdownOpen, setStatsBreakdownOpen] = useState(false);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const [statsRes, memberStatsRes, paymentSummaryRes, classStatsRes, staffAttendanceRes, coachesStatsRes, paymentsRes, classesRes] = await Promise.allSettled([
+      const [statsRes, memberStatsRes, paymentSummaryRes, classStatsRes, staffAttendanceRes, coachesStatsRes, paymentsRes, classesRes, expiringRes] = await Promise.allSettled([
         // Same-origin aggregate (app/api/v1/stats): the SWEATBOX API has no
         // /api/v1/stats of its own, so calling it on API_BASE_URL always 404'd.
         authFetch("/api/v1/stats", { cache: "no-store" }),
@@ -283,6 +284,7 @@ export function DashboardView() {
         authFetch(`${API_BASE_URL}/api/v1/coaches/stats`, { cache: "no-store" }),
         authFetch(`${API_BASE_URL}/api/v1/payments`, { cache: "no-store" }),
         authFetch(`${API_BASE_URL}/api/v1/class-schedules?page=1&pageSize=6`, { cache: "no-store" }),
+        authFetch(`${API_BASE_URL}/api/v1/members/expiring-soon`, { cache: "no-store" }),
       ]);
 
       if (statsRes.status === "fulfilled") {
@@ -333,6 +335,11 @@ export function DashboardView() {
         setTodayClasses(list);
       }
 
+      if (expiringRes.status === "fulfilled" && expiringRes.value.ok) {
+        const data = await expiringRes.value.json().catch(() => null);
+        if (Array.isArray(data)) setExpiringCount(data.length);
+      }
+
       setLoading(false);
     }
     void load();
@@ -345,7 +352,6 @@ export function DashboardView() {
   const frozenCount = memberStats?.frozenMembers ?? null;
   const pendingPaymentCount = memberStats?.pendingPayments ?? null;
   const ptMembers = memberStats?.ptMembers ?? null;
-  const expiringCount = null; // Not available in new endpoint
 
   // ── Coach stats ───────────────────────────────────────────────────────────
   const c = stats?.coaches ?? null;
@@ -421,12 +427,12 @@ export function DashboardView() {
             <div>
               <p className="font-bold text-sm uppercase tracking-wide">Upcoming Expiry Alert</p>
               <p className="text-xs text-warning/80 mt-1">
-                <strong>{expiringCount} members</strong> have memberships expiring in the next 5 days.
+                <strong>{expiringCount} members</strong> have memberships expiring in the next 7 days.
               </p>
             </div>
           </div>
           <Link
-            href={adminPaths.members}
+            href={`${adminPaths.members}?status=expiring-soon`}
             className="bg-yellow-500 text-black px-4 py-2 rounded-lg text-xs font-bold hover:bg-yellow-400 transition shrink-0"
           >
             View Data
@@ -489,7 +495,7 @@ export function DashboardView() {
           accent={(expiringCount ?? 0) > 0 ? "text-warning" : "text-fg"}
           icon="fa-clock"
           loading={loading}
-          href={adminPaths.members}
+          href={`${adminPaths.members}?status=expiring-soon`}
         />
         <CompactStatCard
           label="Active Coaches"

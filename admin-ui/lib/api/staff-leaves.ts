@@ -174,6 +174,10 @@ export const saveLeavePolicy = (policy: LeavePolicy) =>
 export const getMyLeaveDashboard = () =>
   apiGet<LeaveDashboard>(`${BASE}/me/dashboard`, { errorMessage: "Failed to load your leave" });
 
+/** Also the only endpoint that tells an account its own staff id. */
+export const getMyLeaveBalance = () =>
+  apiGet<LeaveBalance>(`${BASE}/me/balance`, { errorMessage: "Failed to load your staff record" });
+
 export const listMyLeaves = (filters: LeaveFilters) =>
   apiGet<LeavePage>(`${BASE}/me${query(filters)}`, { errorMessage: "Failed to load your leave history" });
 

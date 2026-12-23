@@ -30,6 +30,8 @@ export type RegisterMemberRequest = {
   /** `data:image/png;base64,...`, as drawn on the signature pad. */
   signatureImageData: string;
   homeClubBranchId: string | null;
+  /** The code of the member who brought them in, if any. */
+  referralCode: string | null;
 };
 
 /** The member a successful registration created, shaped for POS to select. */
@@ -49,6 +51,8 @@ export type RegisteredMember = {
    */
   welcomeEmailSent: boolean;
   welcomeEmailError?: string | null;
+  /** What became of the referral code; registration succeeds even if refused. */
+  referralMessage?: string | null;
 };
 
 export const GENDER_OPTIONS = ["Male", "Female", "Other"] as const;

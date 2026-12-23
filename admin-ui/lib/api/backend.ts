@@ -77,6 +77,33 @@ export async function forwardJson(path: string, init: ForwardInit = {}) {
     );
   }
 
+  return relayJson(res);
+}
+
+/**
+ * Forwards a POST to an endpoint that takes no token: the password reset, which
+ * is for people who cannot sign in.
+ */
+export async function forwardPublicJson(path: string, body: unknown) {
+  try {
+    return await relayJson(
+      await fetch(buildUrl(path), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        cache: "no-store",
+      })
+    );
+  } catch {
+    return NextResponse.json(
+      { message: "Could not reach the SWEATBOX API." },
+      { status: 502 }
+    );
+  }
+}
+
+/** The backend's answer, with failures reduced to `{ message, fieldErrors }`. */
+async function relayJson(res: Response) {
   if (res.status === 204) {
     return NextResponse.json({ ok: true });
   }

@@ -3,38 +3,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { redirectToLoginIfUnauthorized } from "@/lib/auth/client-guard";
 import { downloadXlsx } from "@/lib/export";
+import { ClockStaffModal } from "@/components/admin/attendance/clock-staff-modal";
+import { PermissionGuard } from "@/components/admin/role-guard";
+import { SELECT_CLASS, StatCard, useLoad } from "@/components/admin/staff-leaves/leave-shared";
+import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-
-type StaffAttendance = {
-  id: string;
-  staffId: string;
-  staffName: string;
-  branchId: string;
-  branchName: string;
-  attendanceDate: string;
-  clockInTime: string | null;
-  clockOutTime: string | null;
-  totalWorkingHours: number;
-  status: string;
-  latitude: number | null;
-  longitude: number | null;
-  selfieImageUrl: string | null;
-  notes: string | null;
-  deviceName: string | null;
-  ipAddress: string | null;
-  isLate: boolean;
-  lateMinutes: number;
-  isManualEntry: boolean;
-  approvedBy: string | null;
-  createdAt: string;
-  updatedAt: string | null;
-};
+import { useRole } from "@/contexts/role-context";
+import { branchLabel, listBranches } from "@/lib/api/branches";
+import { errorMessageOf } from "@/lib/api/http";
+import { deleteAttendance, getAttendanceStats } from "@/lib/api/staff-attendance";
+import {
+  ATTENDANCE_STATUSES,
+  filterAttendance,
+  isStoredRecord,
+  NO_ATTENDANCE_FILTERS,
+  type AttendanceFilters,
+  type StaffAttendance,
+} from "@/lib/attendance";
 
 type Staff = {
   id: string;
   fullName?: string | null;
   name?: string | null;
   role?: string | null;
+  branchId?: string | null;
 };
 
 type SortDir = "asc" | "desc";
@@ -55,6 +48,22 @@ function formatDate(val?: string | null) {
 }
 
 export default function ReportsPage() {
+  return (
+    <PermissionGuard permission="attendance.report" message="Attendance reports are only available to admins.">
+      <AttendanceReport />
+    </PermissionGuard>
+  );
+}
+
+function AttendanceReport() {
+  const { can } = useRole();
+  const canDelete = can("attendance.delete");
+  const stats = useLoad(getAttendanceStats, "Failed to load attendance statistics");
+  const branches = useLoad(listBranches, "Failed to load branches").data ?? [];
+  const [filters, setFilters] = useState<AttendanceFilters>(NO_ATTENDANCE_FILTERS);
+  const [clockOpen, setClockOpen] = useState(false);
+  const [deleting, setDeleting] = useState<StaffAttendance | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [attendances, setAttendances] = useState<StaffAttendance[]>([]);
@@ -127,9 +136,12 @@ export default function ReportsPage() {
     void loadAttendances(selectedStaffId);
   }, [loadAttendances, selectedStaffId]);
 
+  const filteredRows = useMemo(() => filterAttendance(attendances, filters), [attendances, filters]);
+  const filtering = Object.values(filters).some(Boolean);
+
   const sortedRows = useMemo(() => {
-    if (!sortKey) return attendances;
-    return [...attendances].sort((a, b) => {
+    if (!sortKey) return filteredRows;
+    return [...filteredRows].sort((a, b) => {
       const av = a[sortKey] ?? "";
       const bv = b[sortKey] ?? "";
       const cmp =
@@ -138,9 +150,9 @@ export default function ReportsPage() {
           : String(av).localeCompare(String(bv));
       return sortDir === "asc" ? cmp : -cmp;
     });
-  }, [attendances, sortKey, sortDir]);
+  }, [filteredRows, sortKey, sortDir]);
 
-  const presentCount = attendances.filter((a) => a.clockInTime).length;
+  const presentCount = filteredRows.filter((a) => a.clockInTime).length;
 
   async function exportAttendanceXlsx(rows: StaffAttendance[], filename: string) {
     const header = [
@@ -231,8 +243,49 @@ export default function ReportsPage() {
     );
   }
 
+  /** The rows on screen, in the order shown. */
+  async function exportFiltered() {
+    if (await exportAttendanceXlsx(sortedRows, "staff-attendance-filtered.xlsx")) {
+      toast.success("Report exported.");
+    } else {
+      toast.error("Could not export the report", "The file could not be generated.");
+    }
+  }
+
+  function refresh() {
+    stats.reload();
+    void loadAttendances(selectedStaffId);
+  }
+
+  async function confirmDelete() {
+    if (!deleting || deleteBusy) return;
+    setDeleteBusy(true);
+    try {
+      await deleteAttendance(deleting.id);
+      toast.success("Attendance record deleted.");
+      setDeleting(null);
+      refresh();
+    } catch (err) {
+      toast.error("Could not delete the record", errorMessageOf(err, "Please try again."));
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
+  const setFilter = (patch: Partial<AttendanceFilters>) => setFilters((f) => ({ ...f, ...patch }));
+
   return (
     <>
+      {stats.error ? (
+        <p className="mb-4 text-sm text-danger">{stats.error}</p>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <StatCard label="Present" value={stats.data?.totalPresent ?? "-"} hint="today" />
+          <StatCard label="Absent" value={stats.data?.totalAbsent ?? "-"} hint="today" />
+          <StatCard label="On leave" value={stats.data?.totalOnLeave ?? "-"} hint="today" />
+          <StatCard label="Late" value={stats.data?.totalLate ?? "-"} hint="all time" />
+        </div>
+      )}
       <div className="bg-card rounded-xl border border-border overflow-hidden mb-6">
         <div className="p-4 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
           <div>
@@ -260,7 +313,7 @@ export default function ReportsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => void loadAttendances(selectedStaffId)}
+                onClick={refresh}
                 data-help-target="reports-refresh"
                 className="bg-sidebar border border-border text-fg px-4 py-2 rounded-lg text-sm hover:bg-fg/5"
               >
@@ -286,8 +339,98 @@ export default function ReportsPage() {
                 <i className="fas fa-user-clock mr-2" aria-hidden />
                 Export per staff
               </button>
+              <button
+                type="button"
+                onClick={() => setClockOpen(true)}
+                className="bg-sidebar border border-border text-fg px-4 py-2 rounded-lg text-sm hover:bg-fg/5"
+              >
+                <i className="fas fa-stopwatch mr-2" aria-hidden />
+                Clock staff in/out
+              </button>
             </div>
           </div>
+        </div>
+
+        <div
+          data-help-target="reports-filters"
+          className="p-4 sm:px-6 border-b border-border grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3"
+        >
+          <select
+            aria-label="Branch"
+            className={SELECT_CLASS}
+            value={filters.branchId}
+            onChange={(e) => setFilter({ branchId: e.target.value })}
+          >
+            <option value="">All branches</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {branchLabel(b)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Status"
+            className={SELECT_CLASS}
+            value={filters.status}
+            onChange={(e) => setFilter({ status: e.target.value })}
+          >
+            <option value="">All statuses</option>
+            {ATTENDANCE_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Late or manual"
+            className={SELECT_CLASS}
+            value={filters.flag}
+            onChange={(e) => setFilter({ flag: e.target.value as AttendanceFilters["flag"] })}
+          >
+            <option value="">Any entry</option>
+            <option value="late">Late only</option>
+            <option value="manual">Manual entries only</option>
+          </select>
+          <label className="text-xs text-muted flex items-center gap-2">
+            From
+            <input
+              type="date"
+              className={SELECT_CLASS}
+              value={filters.from}
+              max={filters.to || undefined}
+              onChange={(e) => setFilter({ from: e.target.value })}
+            />
+          </label>
+          <label className="text-xs text-muted flex items-center gap-2">
+            To
+            <input
+              type="date"
+              className={SELECT_CLASS}
+              value={filters.to}
+              min={filters.from || undefined}
+              onChange={(e) => setFilter({ to: e.target.value })}
+            />
+          </label>
+          {filtering ? (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setFilters(NO_ATTENDANCE_FILTERS)}
+                className="text-sm text-muted hover:text-fg px-3 py-2"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => void exportFiltered()}
+                disabled={loading || sortedRows.length === 0}
+                className="bg-sidebar border border-border text-fg px-4 py-2 rounded-lg text-sm hover:bg-fg/5 disabled:opacity-50"
+              >
+                <i className="fas fa-file-export mr-2" aria-hidden />
+                Export filtered ({sortedRows.length})
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="overflow-x-auto">
@@ -325,25 +468,26 @@ export default function ReportsPage() {
                   </th>
                 ))}
                 <th className="px-6 py-4">Photo</th>
+                {canDelete ? <th className="px-6 py-4 text-right">Actions</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {loading ? (
                 <tr>
-                  <td className="px-6 py-6 text-muted" colSpan={7}>
+                  <td className="px-6 py-6 text-muted" colSpan={canDelete ? 8 : 7}>
                     Loading...
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td className="px-6 py-6 text-danger" colSpan={7}>
+                  <td className="px-6 py-6 text-danger" colSpan={canDelete ? 8 : 7}>
                     {error}
                   </td>
                 </tr>
               ) : sortedRows.length === 0 ? (
                 <tr>
-                  <td className="px-6 py-6 text-muted" colSpan={7}>
-                    No attendance data available.
+                  <td className="px-6 py-6 text-muted" colSpan={canDelete ? 8 : 7}>
+                    {filtering ? "No attendance matches these filters." : "No attendance data available."}
                   </td>
                 </tr>
               ) : (
@@ -368,6 +512,7 @@ export default function ReportsPage() {
                       {formatTime(s.clockOutTime)}
                     </td>
                     <td className="px-6 py-4">
+                      <div className="flex flex-wrap items-center gap-2">
                       {s.status ? (
                         <span
                           className={`px-2 py-1 rounded text-xs font-bold ${s.status.toLowerCase().includes("late")
@@ -382,6 +527,9 @@ export default function ReportsPage() {
                       ) : (
                         "-"
                       )}
+                      {s.isLate ? <Badge tone="danger">Late {s.lateMinutes} min</Badge> : null}
+                      {s.isManualEntry ? <Badge>Manual</Badge> : null}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       {s.selfieImageUrl ? (
@@ -397,6 +545,21 @@ export default function ReportsPage() {
                         <span className="text-muted text-xs">-</span>
                       )}
                     </td>
+                    {canDelete ? (
+                      <td className="px-6 py-4 text-right">
+                        {isStoredRecord(s) ? (
+                          <button
+                            type="button"
+                            onClick={() => setDeleting(s)}
+                            title="Delete record"
+                            aria-label={`Delete attendance of ${s.staffName}`}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/20 text-danger hover:bg-red-500/10 transition"
+                          >
+                            <i className="fas fa-trash" aria-hidden />
+                          </button>
+                        ) : null}
+                      </td>
+                    ) : null}
                   </tr>
                 ))
               )}
@@ -404,6 +567,31 @@ export default function ReportsPage() {
           </table>
         </div>
       </div>
+
+      {clockOpen ? (
+        <ClockStaffModal
+          staff={staffList}
+          branches={branches}
+          onClose={() => setClockOpen(false)}
+          onSaved={refresh}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title="Delete this attendance record?"
+        destructive
+        confirmLabel="Delete"
+        busy={deleteBusy}
+        message={
+          <>
+            <strong className="text-fg">{deleting?.staffName}</strong>, {formatDate(deleting?.attendanceDate)}. This
+            cannot be undone.
+          </>
+        }
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleting(null)}
+      />
     </>
   );
 }

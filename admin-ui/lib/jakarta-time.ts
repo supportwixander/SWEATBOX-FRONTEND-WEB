@@ -24,6 +24,13 @@ const DATE_TIME_FMT = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
+const TIME_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 /** Parses an API instant; a value with no offset is read as UTC. */
 export function parseInstant(value: string | null | undefined): Date | null {
   if (!value) return null;
@@ -44,6 +51,12 @@ export function jakartaDate(value: string | null | undefined): string {
 export function jakartaDateTime(value: string | null | undefined): string {
   const date = parseInstant(value);
   return date ? DATE_TIME_FMT.format(date) : "-";
+}
+
+/** `2026-10-06T03:15:00Z` -> `10:15` (Jakarta). */
+export function jakartaTime(value: string | null | undefined): string {
+  const date = parseInstant(value);
+  return date ? TIME_FMT.format(date) : "-";
 }
 
 /** A Jakarta date range, collapsed to one date when both ends fall on it. */
